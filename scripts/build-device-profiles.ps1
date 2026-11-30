@@ -64,12 +64,20 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $dotnet = (Get-Command dotnet.exe -ErrorAction SilentlyContinue).Source
-if (!$dotnet) {
-    $dotnet = Get-ChildItem -LiteralPath $tools -Filter dotnet.exe -Recurse -ErrorAction SilentlyContinue |
-        Select-Object -First 1 -ExpandProperty FullName
+$dotnetSdk = Join-Path $tools 'dotnet-sdk-8.0.416'
+$dotnet = Join-Path $dotnetSdk 'dotnet.exe'
+if (!(Test-Path -LiteralPath $dotnet)) {
+    $dotnetInstall = Join-Path $tools 'dotnet-install.ps1'
+    if (!(Test-Path -LiteralPath $dotnetInstall)) {
+        Invoke-WebRequest -Uri 'https://dot.net/v1/dotnet-install.ps1' -OutFile $dotnetInstall -UseBasicParsing
+    }
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $dotnetInstall -Version '8.0.416' -InstallDir $dotnetSdk -NoPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "The .NET 8 SDK installation failed with exit code $LASTEXITCODE."
+    }
 }
-if (!$dotnet) {
-    throw 'The .NET 8 SDK is required to build the MCP server.'
+if (!(Test-Path -LiteralPath $dotnet)) {
+    throw 'The .NET 8 SDK executable was not found after installation.'
 }
 & $dotnet publish (Join-Path $root 'LaserGRBL.Mcp\LaserGRBL.Mcp.csproj') -c Release -r win-x64 `
     --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=false -o $mcpOutput
