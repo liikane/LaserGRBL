@@ -13,6 +13,7 @@ $tools = Join-Path $artifacts 'build-tools'
 $appOutput = Join-Path $artifacts 'app'
 $objOutput = Join-Path $artifacts 'obj'
 $installerOutput = Join-Path $artifacts 'installer'
+$mcpOutput = Join-Path $artifacts 'mcp'
 $null = New-Item -ItemType Directory -Path $tools -Force
 
 function Get-VerifiedDownload([string] $Uri, [string] $Path, [string] $Sha256) {
@@ -62,6 +63,20 @@ if ($LASTEXITCODE -ne 0) {
     throw "MSBuild failed with exit code $LASTEXITCODE."
 }
 
+$dotnet = (Get-Command dotnet.exe -ErrorAction SilentlyContinue).Source
+if (!$dotnet) {
+    $dotnet = Get-ChildItem -LiteralPath $tools -Filter dotnet.exe -Recurse -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty FullName
+}
+if (!$dotnet) {
+    throw 'The .NET 8 SDK is required to build the MCP server.'
+}
+& $dotnet publish (Join-Path $root 'LaserGRBL.Mcp\LaserGRBL.Mcp.csproj') -c Release -r win-x64 `
+    --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=false -o $mcpOutput
+if ($LASTEXITCODE -ne 0) {
+    throw "MCP server build failed with exit code $LASTEXITCODE."
+}
+
 if ($SkipInstaller) {
     return
 }
@@ -86,7 +101,7 @@ if (!(Test-Path -LiteralPath $InnoCompiler -PathType Leaf)) {
     throw "Inno Setup compiler not found at $InnoCompiler"
 }
 
-& $InnoCompiler "/DBuildOutput=$appOutput" "/O$installerOutput" (Join-Path $root 'setup-device-profiles.iss')
+& $InnoCompiler "/DBuildOutput=$appOutput" "/DMcpOutput=$mcpOutput" "/O$installerOutput" (Join-Path $root 'setup-device-profiles.iss')
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup compilation failed with exit code $LASTEXITCODE."
 }

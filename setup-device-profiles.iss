@@ -1,6 +1,9 @@
 #ifndef BuildOutput
   #error BuildOutput is required. Run scripts\build-device-profiles.ps1.
 #endif
+#ifndef McpOutput
+  #error McpOutput is required. Run scripts\build-device-profiles.ps1.
+#endif
 
 #define AppName "LaserGRBL Device Profiles"
 #define AppVersion GetFileVersion(BuildOutput + "\LaserGRBL.exe")
@@ -23,6 +26,7 @@ LicenseFile=LICENSE.md
 
 [Files]
 Source: "{#BuildOutput}\LaserGRBL.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#McpOutput}\LaserGRBL.Mcp.exe"; DestDir: "{app}\MCP"; Flags: ignoreversion
 Source: "{#BuildOutput}\LaserGRBL.exe.config"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BuildOutput}\LaserGRBL.resources.dll"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Source: "{#BuildOutput}\Autotrace\autotrace.exe"; DestDir: "{app}\Autotrace"; Flags: ignoreversion
